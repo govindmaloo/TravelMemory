@@ -79,6 +79,25 @@ web_modules/
 .env.production.local
 .env.local
 
+# AWS / deployment secrets (never commit)
+*.pem
+*.ppk
+
+# Terraform
+.terraform/
+.terraform.lock.hcl
+terraform.tfstate
+terraform.tfstate.*
+terraform/*.tfvars
+!terraform/*.tfvars.example
+
+# Ansible
+*.retry
+ansible/inventory/hosts.yml
+
+# OS
+.DS_Store
+
 # parcel-bundler cache (https://parceljs.org/)
 .cache
 .parcel-cache
