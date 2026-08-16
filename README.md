@@ -36,6 +36,8 @@ Full brief: [docs/assignment.md](./docs/assignment.md)
 
 **App demo:** [22-app-home-browser](./docs/screenshots/22-app-home-browser.png) · [24-app-trip-created](./docs/screenshots/24-app-trip-created.png) · [24b-app-trip-details](./docs/screenshots/24b-app-trip-details.png)
 
+**Cleanup:** [30-terraform-destroy](./docs/screenshots/30-terraform-destroy.png)
+
 Full index: [docs/screenshots/README.md](./docs/screenshots/README.md)
 
 ---
@@ -235,7 +237,7 @@ Relevant source files:
 - [x] Screenshots in [docs/screenshots/](./docs/screenshots/) — Terraform, Ansible, app demo
 - [ ] Export report to PDF and upload to Vlearn
 - [ ] Repository URL submitted on Vlearn (txt/docx/pdf)
-- [ ] `terraform destroy` after grading
+- [x] `terraform destroy` completed — see `docs/screenshots/30-terraform-destroy.png`
 
 ---
 
