@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars and fill in your values.
+# terraform.tfvars is gitignored — never commit secrets or personal IPs if your policy forbids it.
+
+aws_region  = "ap-south-1"
+aws_profile = "default"
+
+# Your public IP with /32 — run: curl -s ifconfig.me
+# Example: ssh_cidr = "203.0.113.10/32"
+ssh_cidr = "REPLACE_WITH_YOUR_IP/32"
+
+# EC2 → Key pairs in AWS Console (ap-south-1), same new account
+key_name = "travelmemory"
+
+instance_type = "t2.micro"
+project_tag   = "travelmemory-terraform"
+environment   = "dev"
