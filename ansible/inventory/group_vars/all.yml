@@ -1,0 +1,14 @@
+---
+app_name: travelmemory
+app_dir: /opt/travelmemory
+web_public_ip: "13.234.119.106"
+db_private_ip: "172.31.2.109"
+
+mongo_db: travelmemory
+mongo_admin_user: tmadmin
+mongo_admin_password: "TmAdminDev2026"
+mongo_user: tmuser
+mongo_password: "TmUserDev2026"
+
+node_major: "20"
+backend_port: 3000

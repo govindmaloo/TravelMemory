@@ -1,0 +1,18 @@
+# Copy to inventory/hosts.yml and fill IPs from: terraform output
+# hosts.yml is gitignored (contains your IPs).
+
+all:
+  children:
+    web:
+      hosts:
+        web1:
+          ansible_host: WEB_PUBLIC_IP
+          ansible_user: ubuntu
+          ansible_ssh_private_key_file: ~/.ssh/TMnew.pem
+    db:
+      hosts:
+        db1:
+          ansible_host: DB_PRIVATE_IP
+          ansible_user: ubuntu
+          ansible_ssh_private_key_file: ~/.ssh/TMnew.pem
+          ansible_ssh_common_args: '-o ProxyJump=ubuntu@WEB_PUBLIC_IP'

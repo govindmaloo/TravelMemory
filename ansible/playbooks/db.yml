@@ -1,0 +1,114 @@
+---
+- name: Install and configure MongoDB on DB server
+  hosts: db
+  become: true
+  tasks:
+    - name: Install prerequisites
+      ansible.builtin.apt:
+        name:
+          - gnupg
+          - curl
+          - ca-certificates
+        state: present
+        update_cache: true
+
+    - name: Add MongoDB GPG key
+      ansible.builtin.shell: |
+        curl -fsSL https://pgp.mongodb.com/server-7.0.asc | gpg -o /usr/share/keyrings/mongodb-server-7.0.gpg --dearmor
+      args:
+        creates: /usr/share/keyrings/mongodb-server-7.0.gpg
+
+    - name: Add MongoDB apt repository
+      ansible.builtin.apt_repository:
+        repo: "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-7.0.gpg ] https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/7.0 multiverse"
+        filename: mongodb-org-7.0
+        state: present
+
+    - name: Install MongoDB packages
+      ansible.builtin.apt:
+        name: mongodb-org
+        state: present
+        update_cache: true
+
+    - name: Bind MongoDB to all interfaces (restricted by AWS SG to web only)
+      ansible.builtin.lineinfile:
+        path: /etc/mongod.conf
+        regexp: '^\s*bindIp:'
+        line: "  bindIp: 0.0.0.0"
+      notify: Restart mongod
+
+    - name: Enable and start MongoDB
+      ansible.builtin.systemd:
+        name: mongod
+        enabled: true
+        state: started
+
+    - name: Wait for MongoDB port
+      ansible.builtin.wait_for:
+        port: 27017
+        delay: 3
+        timeout: 60
+
+    - name: Create MongoDB admin user
+      ansible.builtin.shell: |
+        mongosh --quiet --eval '
+        const admin = db.getSiblingDB("admin");
+        try {
+          admin.createUser({
+            user: "{{ mongo_admin_user }}",
+            pwd: "{{ mongo_admin_password }}",
+            roles: ["root"]
+          });
+          print("created-admin");
+        } catch (e) {
+          if (String(e).includes("already exists")) { print("exists-admin"); }
+          else { throw e; }
+        }
+        '
+      register: mongo_admin_result
+      changed_when: "'created-admin' in mongo_admin_result.stdout"
+      failed_when: mongo_admin_result.rc != 0 and 'exists-admin' not in mongo_admin_result.stdout
+
+    - name: Enable MongoDB authorization
+      ansible.builtin.blockinfile:
+        path: /etc/mongod.conf
+        block: |
+          security:
+            authorization: enabled
+        marker: "# {mark} ANSIBLE MANAGED SECURITY"
+      notify: Restart mongod
+
+    - name: Flush handlers before app user creation
+      ansible.builtin.meta: flush_handlers
+
+    - name: Wait for MongoDB after auth enabled
+      ansible.builtin.wait_for:
+        port: 27017
+        delay: 5
+        timeout: 60
+
+    - name: Create application database user
+      ansible.builtin.shell: |
+        mongosh -u "{{ mongo_admin_user }}" -p "{{ mongo_admin_password }}" --authenticationDatabase admin --quiet --eval '
+        const appDb = db.getSiblingDB("{{ mongo_db }}");
+        try {
+          appDb.createUser({
+            user: "{{ mongo_user }}",
+            pwd: "{{ mongo_password }}",
+            roles: [{ role: "readWrite", db: "{{ mongo_db }}" }]
+          });
+          print("created-app");
+        } catch (e) {
+          if (String(e).includes("already exists")) { print("exists-app"); }
+          else { throw e; }
+        }
+        '
+      register: mongo_app_result
+      changed_when: "'created-app' in mongo_app_result.stdout"
+      failed_when: mongo_app_result.rc != 0 and 'exists-app' not in mongo_app_result.stdout
+
+  handlers:
+    - name: Restart mongod
+      ansible.builtin.systemd:
+        name: mongod
+        state: restarted
